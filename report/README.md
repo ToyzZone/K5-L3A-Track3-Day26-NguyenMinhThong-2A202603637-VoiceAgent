@@ -2,9 +2,10 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm):
-- Lớp (L3A / L3B):
-- Domain đã chọn:
+- Họ tên và MSSV (hoặc tên nhóm): Nguyễn Minh Thông — 2A202603637
+- Lớp (L3A / L3B): L3A
+- Domain đã chọn: Esports — hỏi đáp kiến thức nền về thể thao điện tử cho người mới
+  (thể loại game, luật thi đấu, các giải lớn, nghề tuyển thủ)
 
 ## Video demo
 
@@ -17,6 +18,5 @@ Link video: <dán link Google Drive vào đây>
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| | |
-
-Không dùng AI thì ghi "Không sử dụng".
+| Claude Code (Anthropic) | Soạn nháp `knowledge/faq.md` và `eval/questions.json`; viết bài nâng cao C (gắn observer đo latency của Pipecat, lệnh `voice-agent latency`, test); soạn các mục mô tả trong `ARCHITECTURE.md` và `docs/EVALUATION.md` dựa trên code |
+| — | Số liệu latency, transcript, kết quả hỏi bằng giọng nói và video: tự đo, tự quay, không do AI tạo |
