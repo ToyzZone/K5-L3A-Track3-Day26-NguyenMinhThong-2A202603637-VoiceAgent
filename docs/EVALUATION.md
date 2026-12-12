@@ -77,8 +77,35 @@ phải nói là tài liệu không có thông tin này thay vì đoán "T1".
 
 ## 4. Phân tích lỗi
 
-TODO: 3 lỗi đáng chú ý nhất, nguyên nhân (STT / retrieval / prompt / TTS) và cách đã sửa
-hoặc đề xuất sửa.
+Ba lỗi dưới đây lấy từ transcript thật của 3 phiên tuning (ARCHITECTURE §4); mã phiên ghi kèm
+từng lỗi.
+
+1. **STT nghe sai thuật ngữ esports** (nguyên nhân: STT). Bot làm đúng khi từ chối, nhưng câu
+   hỏi đúng phạm vi không được trả lời.
+   - "CS2" bị chép thành "Si es", "CS2 đánh máy hệ tùy thắng" (`47e43394`) và "CS:GO"
+     (`9dd6529e`).
+   - "ASIAD" bị chép thành "Ásia", "A siát", "SEA Games" (`be16e649`), có lần thành một câu tiếng
+     Thái dù đã gửi `language=vi`; đã kiểm tra code Pipecat, tham số này có được gửi đi.
+   - "ban pick" bị chép thành "banh bích" (`be16e649`).
+   - Chấm offline câu "CS2 đánh mấy hiệp thì thắng": 0.28 khi chép đúng, 0.17 và 0.12 khi chép
+     sai, dưới ngưỡng 0.2.
+   - Ở câu bẫy, STT bỏ mất chữ "năm nay" nên câu trả lời "T1 vô địch nhiều lần nhất" (đúng tài
+     liệu) dễ bị nghe thành kết quả năm nay.
+   - Đề xuất: truyền danh sách thuật ngữ (CS2, ASIAD, CKTG, ban pick, LMHT…) vào tham số `prompt`
+     của `gpt-4o-transcribe`. `OpenAISTTService.Settings` có sẵn trường `prompt`. Chưa thử.
+2. **LLM trả lời không gọi tool** (nguyên nhân: prompt), phiên `47e43394`.
+   - STT chép "Asiat?" và "Asiat có thi eSports không?". Bot không gọi `search_knowledge` mà tự
+     nói "Châu Á là khu vực rất phát triển esports…" và "…chắc chắn là có thi đấu esports". Thông
+     tin này không lấy từ tài liệu.
+   - Nhiều khả năng LLM coi câu mơ hồ là chuyện phiếm: prompt cho phép chào hỏi không cần tool.
+   - Đề xuất: thêm vào prompt luật "mọi câu nói về esports phải lấy từ tool; câu không rõ thì hỏi
+     lại, không tự trả lời".
+3. **Bot chốt lượt giữa câu khi `VAD_STOP_SECS=0.2`** (nguyên nhân: cấu hình turn-taking), phiên
+   `47e43394`.
+   - Câu ngập ngừng bị tách "Cho mình hỏi" / "Ban pick tướng là sao?".
+   - Các mảnh ngắn bị STT chép thành tiếng Hàn, Trung, Sinhala ("강", "禮堂", "සංකීර්ණ").
+   - Đã sửa bằng `VAD_STOP_SECS=0.6`: số lần bị cắt lời giảm từ 8 xuống 0, đổi lại latency trung
+     bình tăng từ 3.53s lên 4.19s.
 
 Đã biết từ eval offline: retrieval dựa trên từ khoá nên câu có nhiều từ đệm văn nói ("chơi kiểu
 gì", "là sao") dễ tụt điểm dưới `KB_MIN_SCORE` (xem 2 lỗi ở mục 1). Ngoài ra `knowledge.py` bỏ dấu
