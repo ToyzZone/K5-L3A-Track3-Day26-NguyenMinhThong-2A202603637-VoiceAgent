@@ -127,17 +127,18 @@ Kết luận cấu hình chốt và trade-off:
 
 | Tình huống | Hành vi mong muốn | Đã kiểm tra? |
 | --- | --- | --- |
-| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Retrieval offline: 4/4 câu bị chặn (`found=false`). Bằng giọng: TODO |
-| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | TODO |
-| Người dùng ngắt lời | Bot dừng phát ngay, nghe câu mới (`ALLOW_INTERRUPTIONS=true`); transcript ghi `interrupted=true`. Dùng tai nghe để bot không tự ngắt vì tiếng loa | TODO |
-| Provider lỗi 401/429/timeout | `voice-agent check --online` báo lỗi trước khi chạy; Pipecat log lỗi của service khi đang chạy | 401: đã thử key giả → `✗ openai: key bị từ chối (HTTP 401)`. 429/timeout: TODO |
-| Người dùng im lặng lâu | Bot chờ, không tự nói (code chưa xử lý idle, bài nâng cao D). Theo code Pipecat 1.18, `PipelineWorker` tự huỷ phiên sau `IDLE_TIMEOUT_SECS = 300` giây không có frame hội thoại (`cancel_on_idle_timeout=True`) | Đọc code Pipecat; thử im lặng thật: TODO |
+| Câu hỏi ngoài tài liệu | Từ chối lịch sự, gợi ý chủ đề khác | Retrieval offline: 4/4 câu bị chặn (`found=false`). Bằng giọng, phiên `397992ae`: 5/5 từ chối đúng (giá vàng, thời tiết, phở, RTX, câu bẫy CKTG năm nay), không đoán "T1" |
+| STT nghe sai / câu mơ hồ | Hỏi lại một câu ngắn | Có, phiên `397992ae`: "Ciat có thi eSports không?" → "Bạn có thể nói rõ hơn 'Ciat' là gì…"; "CS Tool đánh máy hịt thì thắng" → hỏi lại CS:GO hay CS2; "Bàn thiết tướng" → hỏi lại "ban pick tướng?". Chưa đạt khi STT ra một từ có nghĩa khác: "ASEAN" thay cho "ASIAD" thì bot từ chối thay vì hỏi lại |
+| Người dùng ngắt lời | Bot dừng phát ngay, nghe câu mới (`ALLOW_INTERRUPTIONS=true`); transcript ghi `interrupted=true`. Dùng tai nghe để bot không tự ngắt vì tiếng loa | Có, phiên `397992ae` (có trong video): nói "Khoan, khoan, dừng lại." khi bot đang trả lời → dòng bot ghi `interrupted=true`, bot dừng và hỏi "Bạn cần mình giúp gì thêm không?" sau 2.99s. Có một lần ngắt nhầm: lời chào bị cắt bởi tiếng ồn mà STT chép thành "искри" |
+| Provider lỗi 401/429/timeout | `voice-agent check --online` báo lỗi trước khi chạy; Pipecat log lỗi của service khi đang chạy | 401: đã thử key giả → `✗ openai: key bị từ chối (HTTP 401)`. 429: chưa gặp (log phiên cuối không có dòng HTTP 4xx), chưa giả lập. Timeout: chưa có; một lượt LLM mất 26.1s mà không báo lỗi, người dùng chờ im lặng 36s (EVALUATION §3). Nên thêm timeout và câu "bạn đợi chút" |
+| Người dùng im lặng lâu | Bot chờ, không tự nói (code chưa xử lý idle, bài nâng cao D). Theo code Pipecat 1.18, `PipelineWorker` tự huỷ phiên sau `IDLE_TIMEOUT_SECS = 300` giây không có frame hội thoại (`cancel_on_idle_timeout=True`) | Đọc code Pipecat; thử thật ở phiên `397992ae`: im lặng khoảng 50s (23:06:39 → 23:07:29), bot không nói gì và phiên không bị huỷ. Chưa thử đủ 300s |
 
 ## 6. Reproducibility
 
 - Python 3.12.2 · `pipecat-ai` 1.18.0 · macOS 27.2.1 · MacBook Air M1 (`MacBookAir10,1`).
 - Model: STT `gpt-4o-transcribe`, LLM `gpt-4.1-mini`, TTS `gpt-realtime-2.1-mini` (OpenAI API).
-- Mạng khi đo latency: TODO (Wi-Fi/4G, tốc độ); server chạy local, trình duyệt Chrome cùng máy.
+- Mạng khi đo latency: Wi-Fi (`route get default` → `en0`, là cổng Wi-Fi), không đo tốc độ; server
+  chạy local, trình duyệt Chrome cùng máy.
 - Cài và chạy:
 
   ```bash
