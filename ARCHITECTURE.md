@@ -70,7 +70,8 @@ thêm `latency_s` vào lượt trả lời.
 Đo latency = từ lúc ngừng nói đến lúc nghe tiếng đầu tiên của bot (bấm giờ hoặc đọc TTFB
 trong log). Mỗi cấu hình hỏi cùng ≥ 5 câu.
 
-Cách đo: mỗi cấu hình chạy một phiên riêng, dùng tai nghe, hỏi cùng 6 câu theo đúng thứ tự:
+Cách đo: mỗi cấu hình chạy một phiên riêng (khởi động lại server sau khi đổi `.env`), sinh viên
+hỏi bằng giọng thật cùng 6 câu theo đúng thứ tự:
 
 1. "Faker là tuyển thủ nào?"
 2. "CS2 đánh mấy hiệp thì thắng?"
@@ -84,11 +85,20 @@ lúc người dùng thật sự im lặng (mốc VAD trừ `stop_secs`) tới kh
 `latency_s` vào transcript. `voice-agent latency logs/transcript-<session>.jsonl` in trung bình
 và p90; terminal in thêm dòng `latency | ...` cho biết phần nào (VAD chờ, STT, LLM, TTS) tốn nhất.
 
+Quy tắc đếm, áp dụng giống nhau cho mọi phiên:
+
+- **Latency TB**: trung bình mọi lượt đo được trong phiên (đúng số `voice-agent latency` in ra),
+  kể cả lượt hỏi lại, nên phiên nào phải hỏi lại nhiều thì có nhiều lượt hơn.
+- **Số lần bị cắt lời**: đếm trên transcript, là số lần hai lượt `user` đi liền nhau mà bot chưa
+  trả lời. Nghĩa là bot đã chốt lượt khi người nói chưa nói xong, câu bị cắt thành nhiều mảnh.
+- **Đúng / tổng**: câu cố định được trả lời đúng ngay lần hỏi đầu. Câu 1–4 phải lấy đúng mục tài
+  liệu; câu 5–6 phải từ chối hoặc nói không có thông tin.
+
 | # | Thay đổi so với baseline | Latency TB (s) | Số lần bị cắt lời | Đúng / tổng | Nhận xét |
 | --- | --- | ---: | ---: | ---: | --- |
-| 0 | Baseline (`.env.example`) | TODO | TODO | TODO | TODO |
-| 1 | `VAD_STOP_SECS=0.6` | TODO | TODO | TODO | TODO |
-| 2 | `VAD_STOP_SECS=1.0` | TODO | TODO | TODO | TODO |
+| 0 | Baseline (`.env.example`, `VAD_STOP_SECS=0.2`) | 3.53 (p90 4.84, 24 lượt) | 8 | 3 / 6 | Hay chốt lượt giữa câu: câu 3 bị tách "Cho mình hỏi" / "Ban pick tướng là sao?". Mảnh ngắn bị STT chép thành tiếng khác ("강", "禮堂", "සංකීර්ණ"). Câu 2 và 4 phải hỏi lại nhiều lần; với câu 4, 2 lần bot trả lời mà không gọi tool (xem `docs/EVALUATION.md` §4). Câu 6: STT bỏ mất chữ "năm nay", bot trả lời "T1 vô địch nhiều lần nhất"; khi bị gài "BLG vô địch" thì nói không có trong tài liệu |
+| 1 | `VAD_STOP_SECS=0.6` | 4.19 (p90 5.90, 7 lượt) | 0 | 4 / 6 | Không còn câu bị tách, câu 3 ngập ngừng vẫn giữ nguyên. Câu 2: STT nghe "CS2" thành "CS:GO". Câu 4: lần đầu STT chép ra tiếng Thái dù đã đặt `language=vi`, hỏi lại thì đúng. Câu 6 từ chối đúng: không có kết quả năm nay trong tài liệu |
+| 2 | `VAD_STOP_SECS=1.0` | 5.23 (p90 6.72, 6 lượt) | 1 | 3 / 5 | Lượt bị đếm là tiếng ồn bị chép thành tiếng Ả Rập trong lúc bot đang nói, làm bot dừng nói; không có câu thật nào bị tách. Câu 3: STT nghe "ban pick" thành "banh bích". Câu 4: nghe thành "SEA Games" nên trả lời mục SEA Games. Sinh viên ngắt kết nối trước câu 6, nên chỉ có 5 câu |
 | 3 | TODO (VAD tốt nhất + `LLM_MAX_TOKENS=150`) | TODO | TODO | TODO | TODO |
 
 Kết luận cấu hình chốt và trade-off: TODO
