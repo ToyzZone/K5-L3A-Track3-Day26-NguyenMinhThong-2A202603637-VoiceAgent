@@ -1,4 +1,4 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, latency, run, submission-check}."""
 
 from __future__ import annotations
 
@@ -7,11 +7,13 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
 from .tools import search_knowledge
+from .transcript import latency_stats, read_transcript
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
 
@@ -117,6 +119,25 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0 if acc >= MIN_EVAL_ACCURACY else 1
 
 
+def cmd_latency(args: argparse.Namespace) -> int:
+    """Latency từng phiên (mỗi phiên = một cấu hình tuning) từ transcript JSONL."""
+    failed = 0
+    for path in args.paths:
+        try:
+            rows = read_transcript(Path(path))
+        except (OSError, ValueError) as exc:
+            print(f"✗ {path}: không đọc được ({exc.__class__.__name__})")
+            failed += 1
+            continue
+        values = [r["latency_s"] for r in rows if "latency_s" in r]
+        if not values:
+            print(f"{path}: chưa có lượt nào đo được latency")
+            continue
+        mean, p90 = latency_stats(values)
+        print(f"{path}: {len(values)} lượt · trung bình {mean:.2f}s · p90 {p90:.2f}s")
+    return 1 if failed else 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """Chạy Pipecat runner. Runner cần ``bot()`` nằm trong module __main__."""
     try:
@@ -213,6 +234,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("eval", help="Đo retrieval accuracy trên eval/questions.json (offline)")
     ev.add_argument("--path", default=EVAL_PATH)
     ev.set_defaults(func=cmd_eval)
+
+    lat = sub.add_parser("latency", help="Latency trung bình và p90 từ logs/transcript-*.jsonl")
+    lat.add_argument("paths", nargs="+")
+    lat.set_defaults(func=cmd_latency)
 
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")

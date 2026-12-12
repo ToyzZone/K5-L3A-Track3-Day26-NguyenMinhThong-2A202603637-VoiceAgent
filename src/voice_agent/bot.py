@@ -16,6 +16,7 @@ import uuid
 from loguru import logger
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -35,6 +36,26 @@ from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
+
+
+def track_latency(transcript: TranscriptLogger) -> UserBotLatencyObserver:
+    """Ghi latency từng lượt vào transcript; in phần nào của lượt tốn thời gian nhất.
+
+    ponytail: dùng observer có sẵn của Pipecat. Nó đo từ lúc người dùng thật sự im lặng
+    (mốc VAD trừ stop_secs) tới BotStartedSpeakingFrame, nên không cần tự viết observer.
+    """
+    observer = UserBotLatencyObserver()
+
+    @observer.event_handler("on_latency_measured")
+    async def on_latency_measured(_, latency):
+        transcript.write("latency", f"{latency:.2f}s", latency_s=round(latency, 3))
+
+    @observer.event_handler("on_latency_breakdown")
+    async def on_latency_breakdown(_, breakdown):
+        for line in breakdown.turn_contribution_lines(by_cost=True):
+            logger.info("latency | {}", line)
+
+    return observer
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):
@@ -74,6 +95,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         pipeline,
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
+        observers=[track_latency(transcript)],
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)

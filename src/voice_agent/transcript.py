@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import math
+import statistics
 import time
 from pathlib import Path
 
@@ -35,3 +37,9 @@ class TranscriptLogger:
 
 def read_transcript(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def latency_stats(values: list[float]) -> tuple[float, float]:
+    """(trung bình, p90). p90 theo nearest-rank nên vẫn đúng khi chỉ có vài lượt."""
+    ordered = sorted(values)
+    return statistics.fmean(ordered), ordered[math.ceil(0.9 * len(ordered)) - 1]
