@@ -12,11 +12,11 @@
 Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
 Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
 
-Link video: <dán link Google Drive vào đây>
+Link video: https://youtube.com/shorts/ChZOTkXkffM
 
 ## Khai báo sử dụng AI
 
 | Công cụ | Dùng cho phần nào |
 | --- | --- |
-| Claude Code (Anthropic) | Soạn nháp `knowledge/faq.md` và `eval/questions.json`; viết bài nâng cao C (gắn observer đo latency của Pipecat, lệnh `voice-agent latency`, test); soạn các mục mô tả trong `ARCHITECTURE.md` và `docs/EVALUATION.md` dựa trên code |
-| — | Số liệu latency, transcript, kết quả hỏi bằng giọng nói và video: tự đo, tự quay, không do AI tạo |
+| Claude Code (Anthropic) | Soạn nháp `knowledge/faq.md` và `eval/questions.json`; viết bài nâng cao C (gắn observer đo latency của Pipecat, lệnh `voice-agent latency`, test); soạn các mục mô tả trong `ARCHITECTURE.md` và `docs/EVALUATION.md` dựa trên code; chép số liệu và trích đoạn từ transcript/log thật của các phiên vào bảng, chấm đúng/sai bằng cách đối chiếu với `knowledge/faq.md` |
+| — | Hỏi bằng giọng nói ở mọi phiên và quay video: sinh viên tự làm. Số liệu latency, transcript và kết quả lấy từ log của các phiên đó, không do AI tạo |
