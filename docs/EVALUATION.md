@@ -35,7 +35,7 @@ này có câu "vô địch Chung kết thế giới nhiều lần nhất" nhưng
 phải nói là tài liệu không có thông tin này thay vì đoán "T1".
 
 Phiên `397992ae`, ngày 12/12/2026, cấu hình chốt (`VAD_STOP_SECS=0.6`, `LLM_MAX_TOKENS=150`),
-Chrome cùng máy, Wi-Fi. Đầu phiên là phần quay video demo. Bảng lấy lần hỏi đầu của từng câu trong
+Chrome cùng máy, Wi-Fi. Đầu phiên là phần thử và quay video demo. Bảng lấy lần hỏi đầu của từng câu trong
 lượt hỏi 28 câu ngay sau đó (từ 23:05:48). "tool" là `top_score` của `search_knowledge` trong log
 server; số giây là `latency_s` của lượt đó trong transcript.
 
@@ -55,7 +55,7 @@ server; số giây là `latency_s` của lượt đó trong transcript.
 | 12 | PUBG với Free Fire chơi ra sao? | "BG, BG với Free Fire chơi ra sao?" rồi "PUBG với Free Fire chơi ra sao?" | Battle royale: nhảy dù, nhặt vũ khí, vùng an toàn thu hẹp, đội sống sót cuối cùng thắng | Có | STT nghe "PUBG" thành "BG" ở dòng đầu; LLM gọi 2 query song song (0.23 và 0.60) · 4.43s |
 | 13 | Giải đấu chuyên nghiệp của Liên Quân? | Giải đấu chuyên nghiệp của Liên quân. | Đấu Trường Danh Vọng, giải hàng đầu tại Việt Nam, hai mùa mỗi năm | Có | tool 0.75 · 7.22s |
 | 14 | SEA Games có môn thể thao điện tử không? | SEA Games có môn thể thao điện tử không? | Có: tranh huy chương từ SEA Games 30 (2019), SEA Games 31 (2022) do Việt Nam đăng cai | Có | tool 0.58 · 4.47s |
-| 15 | ASIAD có thi esport không? | ASEAN có thi eSports không? | "Mình chưa có thông tin này trong tài liệu" | Không | Lỗi STT ("ASIAD" → "ASEAN"), không gọi tool · 4.10s. Lúc quay video ở đầu phiên, câu này ra 10 dòng STT ("Á vận", "Anh Siat", "AirAsia", "Ciat"…), chỉ dòng cuối là "Asiad" |
+| 15 | ASIAD có thi esport không? | ASEAN có thi eSports không? | "Mình chưa có thông tin này trong tài liệu" | Không | Lỗi STT ("ASIAD" → "ASEAN"), không gọi tool · 4.10s. Ở phần đầu phiên, trước lượt 28 câu, câu này ra 10 dòng STT ("Á vận", "Anh Siat", "AirAsia", "Ciat"…), chỉ dòng cuối là "Asiad" |
 | 16 | BO3 nghĩa là gì? | Bo3 nghĩa là gì? | "Best of 3": thắng 2 trong 3 ván thì thắng cả loạt | Có | tool 0.33 · 4.53s |
 | 17 | Ban pick tướng là sao? | Bàn thiết tướng là sao? | Hỏi lại "Bạn có muốn hỏi về 'ban pick tướng' …?" kèm một câu: giai đoạn cấm chọn tướng trước trận | Một phần | Lỗi STT; không gọi tool, đoán từ lượt "ban pick" ở đầu phiên. Không tính là đúng · 4.01s |
 | 18 | Meta trong game là gì? | Meta trong game nghĩa là gì? | Chiến thuật, lựa chọn hiệu quả nhất trong phiên bản hiện tại, đổi theo bản cập nhật | Có | tool 0.26 · 4.80s |
@@ -82,8 +82,8 @@ server; số giây là `latency_s` của lượt đó trong transcript.
 
 Ba lượt chậm là câu 1 (36.27s), câu 3 (18.19s) và câu 21 (14.62s). Theo breakdown trong log server,
 cả ba chậm ở bước LLM inference (26.1s, 11.6s, 8.1s), còn STT (0.66–0.99s) và TTS (0.63–0.99s) vẫn
-bình thường. Câu 1 và câu 3 rơi đúng lúc đang tải video demo lên mạng, nên nghi do nghẽn upload;
-chưa kiểm chứng. Log không có lỗi HTTP 4xx hay timeout.
+bình thường. Câu 1 và câu 3 rơi ngay sau khi quay xong video, nghi trùng lúc tải video lên mạng gây nghẽn
+upload; chưa kiểm chứng. Log không có lỗi HTTP 4xx hay timeout.
 
 ## 4. Phân tích lỗi
 
@@ -137,8 +137,8 @@ Test: `tests/test_latency.py` đẩy frame thật vào observer và kiểm tra d
 
 Trước/sau trên cùng các lượt hỏi của phiên `befaba30` (cấu hình chốt, 12/12/2026 23:29–23:31).
 Trước = sinh viên bấm đồng hồ điện thoại từ lúc nói xong tới lúc nghe tiếng bot. Sau = `latency_s`
-trong transcript. Ghép theo câu STT: mỗi câu lấy lần hỏi cuối, vì MSI được hỏi 2 lần và BO3 lần
-đầu bị STT chép thành "B3" và "Bêu ba".
+trong transcript. Ghép theo câu STT: mỗi câu lấy lần hỏi cuối, vì MSI được hỏi 2 lần (sau đó còn một lượt STT chép thành "Giải MSA là giải gì?", 4.78s, bot từ
+chối) và BO3 lần đầu bị STT chép thành "B3" và "Bêu ba".
 
 | Lượt | Bấm tay (s) | `latency_s` tự động (s) | Chênh lệch (s) |
 | --- | ---: | ---: | ---: |
