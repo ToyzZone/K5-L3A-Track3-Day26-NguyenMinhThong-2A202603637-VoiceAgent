@@ -135,10 +135,26 @@ lặng (mốc `VADUserStoppedSpeakingFrame` trừ `stop_secs`) tới `BotStarted
 `latency_s` vào transcript. `voice-agent latency <file>` in trung bình và p90 (nearest-rank).
 Test: `tests/test_latency.py` đẩy frame thật vào observer và kiểm tra dòng ghi ra transcript.
 
-Không làm phần so sánh với bấm tay: trong các phiên không bấm đồng hồ, nên không có số đo tay để
-đặt cạnh `latency_s`.
+Trước/sau trên cùng các lượt hỏi của phiên `befaba30` (cấu hình chốt, 12/12/2026 23:29–23:31).
+Trước = sinh viên bấm đồng hồ điện thoại từ lúc nói xong tới lúc nghe tiếng bot. Sau = `latency_s`
+trong transcript. Ghép theo câu STT: mỗi câu lấy lần hỏi cuối, vì MSI được hỏi 2 lần và BO3 lần
+đầu bị STT chép thành "B3" và "Bêu ba".
 
-Nhận xét từ log phiên `397992ae`: observer ghi đúng một dòng latency cho mỗi lượt bot trả lời
-(28/28 lượt ở §2). Khi STT tách một câu thành hai dòng `user` liên tiếp (câu 12), chỉ có một dòng
-latency. Lượt chậm 36.27s cũng được ghi lại đầy đủ, và breakdown cho biết phần chậm nằm ở LLM chứ
-không ở STT/TTS, điều mà bấm tay không tách ra được.
+| Lượt | Bấm tay (s) | `latency_s` tự động (s) | Chênh lệch (s) |
+| --- | ---: | ---: | ---: |
+| 1 — "Giải MSI là giải gì?" (23:29:59) | 5.02 | 5.03 | −0.01 |
+| 2 — "BO3 nghĩa là gì?" (23:30:37) | 4.85 | 4.38 | +0.47 |
+| 3 — "Coi eSport trực tiếp ở đâu?" (23:30:54) | 5.70 | 6.72 | −1.02 |
+
+Nhận xét:
+- Bấm tay lệch so với số tự động từ 0.01s tới 1.02s, trung bình 0.50s, và lệch cả hai chiều, nên
+  không có một độ lệch cố định để trừ đi. Hai lần bấm đều cộng thêm phản xạ tay. Lượt 3 bấm tay
+  ra thấp hơn 1s, nhiều khả năng do bấm bắt đầu muộn.
+- Số tự động tính tới `BotStartedSpeakingFrame` ở server, trước khi âm thanh tới trình duyệt.
+  Vì vậy nó hơi thấp hơn lúc người dùng thật sự nghe thấy, như ở lượt 2.
+- Cách tự động không bỏ sót lượt nào: phiên có 7 dòng `user` và 6 lượt bot trả lời, ghi đủ 6 dòng
+  latency. Hai dòng `user` liên tiếp ("Bêu ba nghĩa là gì?" rồi "BO3 nghĩa là gì?") chỉ có một
+  dòng latency. Ba lượt bot bị ngắt lời (`interrupted=true`) vẫn có latency, vì bot đã kịp bắt
+  đầu nói.
+- Breakdown trong log tách được phần chậm nằm ở đâu (STT, LLM hay TTS), điều bấm tay không làm
+  được (xem 3 lượt LLM chậm ở §3).
