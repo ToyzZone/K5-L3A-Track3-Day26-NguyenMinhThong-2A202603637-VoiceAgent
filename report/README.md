@@ -12,7 +12,9 @@
 Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
 Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
 
-Link video: https://youtube.com/shorts/ChZOTkXkffM
+Link video: https://drive.google.com/file/d/1ON--jSV1UNcmWMpWcAfWUudRywUkNzE7/view?usp=share_link
+
+Bản dự phòng (YouTube, không công khai): https://youtube.com/shorts/ChZOTkXkffM
 
 ## Khai báo sử dụng AI
 
