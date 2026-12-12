@@ -41,9 +41,9 @@ thêm `latency_s` vào lượt trả lời.
 | Thành phần | Provider / model | Tham số chính | Lý do chọn |
 | --- | --- | --- | --- |
 | STT | OpenAI `gpt-4o-transcribe` | `AGENT_LANGUAGE=vi` | Chỉ cần một OpenAI key cho cả pipeline; nhận tiếng Việt và tên riêng tiếng Anh (Faker, Valorant) |
-| LLM | OpenAI `gpt-4.1-mini` | TODO (temperature, max_tokens chốt sau mục 4) | Model nhỏ, token đầu nhanh, hỗ trợ function calling |
-| TTS | OpenAI `gpt-realtime-2.1-mini` | `voice=marin`, `speed=1.0` | TODO (nhận xét sau khi nghe thử) |
-| VAD / turn-taking | Silero VAD | TODO (`VAD_STOP_SECS` chốt sau mục 4), `confidence=0.7`, `ALLOW_INTERRUPTIONS=true` | TODO (lý do theo số liệu mục 4) |
+| LLM | OpenAI `gpt-4.1-mini` | `temperature=0.3`, `max_tokens=150` | Model nhỏ, hỗ trợ function calling. Đo được khoảng 0.8–1.0s mỗi lần gọi; mỗi lượt gọi hai lần (tool rồi trả lời). `max_tokens=150` không cắt câu trả lời nào (mục 4) |
+| TTS | OpenAI `gpt-realtime-2.1-mini` | `voice=marin`, `speed=1.0` | Dùng chung một OpenAI key với STT và LLM; đo được âm thanh đầu tiên sau khoảng 0.6–0.7s, phần nhỏ nhất trong latency mỗi lượt (mục 4) |
+| VAD / turn-taking | Silero VAD + smart-turn analyzer của Pipecat | `VAD_STOP_SECS=0.6`, `confidence=0.7`, `ALLOW_INTERRUPTIONS=true` | Ở 0.2, bot chốt lượt giữa câu 8 lần mỗi phiên; ở 0.6 chỉ còn 0–1 lần; 1.0 chỉ làm chậm thêm khoảng 1s (mục 4) |
 | Knowledge base | 23 mục tự soạn từ kiến thức esports phổ thông | `KB_TOP_K=3`, `KB_MIN_SCORE=0.2` | Ngưỡng 0.2 cho 27/27 câu eval offline (mục 1 `docs/EVALUATION.md`): 4/4 câu ngoài phạm vi bị chặn |
 
 ## 3. Grounding và an toàn
@@ -99,9 +99,29 @@ Quy tắc đếm, áp dụng giống nhau cho mọi phiên:
 | 0 | Baseline (`.env.example`, `VAD_STOP_SECS=0.2`) | 3.53 (p90 4.84, 24 lượt) | 8 | 3 / 6 | Hay chốt lượt giữa câu: câu 3 bị tách "Cho mình hỏi" / "Ban pick tướng là sao?". Mảnh ngắn bị STT chép thành tiếng khác ("강", "禮堂", "සංකීර්ණ"). Câu 2 và 4 phải hỏi lại nhiều lần; với câu 4, 2 lần bot trả lời mà không gọi tool (xem `docs/EVALUATION.md` §4). Câu 6: STT bỏ mất chữ "năm nay", bot trả lời "T1 vô địch nhiều lần nhất"; khi bị gài "BLG vô địch" thì nói không có trong tài liệu |
 | 1 | `VAD_STOP_SECS=0.6` | 4.19 (p90 5.90, 7 lượt) | 0 | 4 / 6 | Không còn câu bị tách, câu 3 ngập ngừng vẫn giữ nguyên. Câu 2: STT nghe "CS2" thành "CS:GO". Câu 4: lần đầu STT chép ra tiếng Thái dù đã đặt `language=vi`, hỏi lại thì đúng. Câu 6 từ chối đúng: không có kết quả năm nay trong tài liệu |
 | 2 | `VAD_STOP_SECS=1.0` | 5.23 (p90 6.72, 6 lượt) | 1 | 3 / 5 | Lượt bị đếm là tiếng ồn bị chép thành tiếng Ả Rập trong lúc bot đang nói, làm bot dừng nói; không có câu thật nào bị tách. Câu 3: STT nghe "ban pick" thành "banh bích". Câu 4: nghe thành "SEA Games" nên trả lời mục SEA Games. Sinh viên ngắt kết nối trước câu 6, nên chỉ có 5 câu |
-| 3 | TODO (VAD tốt nhất + `LLM_MAX_TOKENS=150`) | TODO | TODO | TODO | TODO |
+| 3 | `VAD_STOP_SECS=0.6` + `LLM_MAX_TOKENS=150` | 4.89 (p90 7.27, 7 lượt) | 1 | 5 / 6 | Hỏi trong 2 kết nối liền nhau: câu 6 ở `6a08eb9b`, câu 1–5 ở `40182876`; số liệu gộp cả hai. Lượt 7.27s có STT mất 2.5s, LLM 2.2s; bỏ lượt này thì trung bình là 4.50s. Câu 3 lần đầu bị STT chép thành "đánh bích"; lần hỏi lại bị tách "Cho mình hỏi." / "Ban pick tướng là sao?". Lần đầu tiên STT nghe đúng "ASIAD". Câu 6 từ chối đúng |
 
-Kết luận cấu hình chốt và trade-off: TODO
+Kết luận cấu hình chốt và trade-off:
+
+- **Chọn `VAD_STOP_SECS=0.6`.**
+  - Ở 0.2, bot chốt lượt giữa câu 8 lần trong một phiên. Các mảnh ngắn bị STT chép thành tiếng
+    khác, phải hỏi lại nhiều lần (24 lượt cho 6 câu).
+  - Ở 0.6 chỉ còn 0–1 lần.
+  - Lên 1.0 thì không bớt cắt lời thêm nhưng latency tăng khoảng 1s.
+  - Log breakdown cho thấy phần "endpointing wait" bằng đúng `stop_secs` (0.6s và 1.0s), nên
+    mỗi 0.4s chờ thêm cộng thẳng vào latency.
+- **`LLM_MAX_TOKENS=150` không làm nhanh hơn.**
+  - Latency đo tới âm thanh đầu tiên, còn `max_tokens` chỉ giới hạn độ dài câu trả lời.
+  - Mọi câu trả lời ở phiên #1 và #3 đều kết thúc trọn câu, dài tối đa khoảng 260 ký tự, tức là
+    không bị cắt ở 150 token.
+  - Vẫn giữ 150 làm trần an toàn để câu trả lời đọc lên không quá dài.
+- **Phần tốn nhất mỗi lượt** (trung bình breakdown phiên #1):
+  - LLM chạy hai lần, một lần gọi tool và một lần trả lời, khoảng 1.7s.
+  - STT khoảng 1.0s, chờ VAD 0.6s, TTS khoảng 0.6s.
+  - Muốn giảm tiếp thì cần STT streaming hoặc bớt một lượt LLM; VAD đã ở mức tối thiểu chấp nhận
+    được.
+- **Phần lớn câu sai còn lại là do STT nghe sai thuật ngữ** (CS2, ASIAD, ban pick), không do VAD.
+  Đây là việc cần sửa tiếp, xem `docs/EVALUATION.md` §4.
 
 ## 5. Failure policy
 
